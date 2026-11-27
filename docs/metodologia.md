@@ -20,6 +20,10 @@ El análisis usa los píxeles cuyo centro cae dentro del lote.
   - NDVI = (B8 − B4) / (B8 + B4)
   - NDMI = (B8 − B11) / (B8 + B11)
   - CIre (clorofila red-edge) = B7 / B5 − 1
+  - NDRE (diferencia normalizada red-edge) = (B8A − B5) / (B8A + B5). Usa el NIR angosto (B8A) y el
+    primer red-edge (B5), ambos de 20 m. Es sensible a la clorofila y al nitrógeno y satura menos que el
+    NDVI en cultivos con mucha biomasa. Al compartir la banda B5 con el CIre, ambos suelen estar muy
+    correlacionados: el análisis exploratorio permite elegir cuál entra al agrupamiento.
 - **Normalización por lote y compuestos temporales:** para cada fecha el índice se expresa relativo a la
   media del lote (valor / media del lote). Con el conjunto de fechas se calculan:
   - el **promedio temporal** (en magnitud para los mapas y relativo para el clustering), y

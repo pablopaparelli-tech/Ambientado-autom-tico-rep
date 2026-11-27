@@ -49,6 +49,7 @@ def main():
         bandas[f"ndvi_{s}"] = 0.6 + 0.1 * relieve + 0.05 * ruido
         bandas[f"ndmi_{s}"] = 0.25 - 0.05 * relieve + 0.03 * ruido
         bandas[f"cire_{s}"] = 2.5 + 0.6 * relieve + 0.2 * ruido
+        bandas[f"ndre_{s}"] = 0.35 + 0.04 * relieve + 0.03 * ruido
     p.stack.agregar(sentinel.compuestos_temporales(bandas, p.grilla.mascara))
     p.stack.agregar({
         "dem": 35 + 1.5 * relieve,

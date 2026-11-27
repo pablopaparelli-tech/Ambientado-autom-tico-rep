@@ -4,7 +4,7 @@
 - Una fecha es válida sólo si hay 0 píxeles contaminados (o sin dato) en el lote
   más un buffer. Si la fecha solicitada no cumple, se toma la fecha válida más
   cercana dentro de ± `ventana_dias`.
-- Índices: NDVI (B8, B4), NDMI (B8, B11) y CIre = B7/B5 − 1 (clorofila red-edge).
+- Índices: NDVI (B8, B4), NDMI (B8, B11), CIre = B7/B5 − 1 y NDRE (B8A, B5) (clorofila red-edge).
   Las bandas de 20 m se remuestrean en forma bilineal a la grilla de 10 m.
 """
 from datetime import timedelta
@@ -14,7 +14,7 @@ import pandas as pd
 
 S2 = "COPERNICUS/S2_SR_HARMONIZED"
 CS_PLUS = "GOOGLE/CLOUD_SCORE_PLUS/V1/S2_HARMONIZED"
-INDICES = ("ndvi", "ndmi", "cire")
+INDICES = ("ndvi", "ndmi", "cire", "ndre")
 
 
 def _coleccion(region, inicio, fin):
@@ -105,7 +105,7 @@ def seleccionar_fechas(tabla_img: pd.DataFrame, lote_ee, crs: str, cfg) -> pd.Da
 
 
 def imagen_indices(fechas_usadas, lote_ee, cfg):
-    """ee.Image con bandas ndvi_YYYYMMDD, ndmi_YYYYMMDD, cire_YYYYMMDD."""
+    """ee.Image con bandas ndvi_, ndmi_, cire_ y ndre_YYYYMMDD."""
     import ee
     region = lote_ee.buffer(cfg.buffer_nubes_m)
     imgs = []
@@ -117,7 +117,8 @@ def imagen_indices(fechas_usadas, lote_ee, cfg):
         ndvi = m.normalizedDifference(["B8", "B4"]).rename(f"ndvi_{sufijo}")
         ndmi = m.normalizedDifference(["B8", "B11"]).rename(f"ndmi_{sufijo}")
         cire = m.select("B7").toFloat().divide(m.select("B5").toFloat()).subtract(1).rename(f"cire_{sufijo}")
-        imgs.append(ndvi.addBands(ndmi).addBands(cire))
+        ndre = m.normalizedDifference(["B8A", "B5"]).rename(f"ndre_{sufijo}")
+        imgs.append(ndvi.addBands(ndmi).addBands(cire).addBands(ndre))
     return ee.Image.cat(imgs)
 
 

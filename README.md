@@ -20,6 +20,7 @@ ejecutarse en **Google Colab**, con informe en HTML y PDF.
 | NDVI (promedio y CV temporal) | Sentinel-2 L2A | rojo → verde |
 | NDMI (promedio y CV temporal) | Sentinel-2 L2A | naranja → amarillo → cian |
 | Clorofila red-edge CIre (promedio y CV temporal) | Sentinel-2 L2A | blanco → verde |
+| NDRE (B8A, B5) (promedio y CV temporal) | Sentinel-2 L2A | rojo → verde |
 | Altimetría | Copernicus DEM GLO-30 | verde → amarillo → marrón |
 | TPI (radio 150 m) | Copernicus DEM GLO-30 | turbo |
 | Frecuencia de anegamiento | Landsat 5/8/9 | blanco → azul |

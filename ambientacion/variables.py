@@ -47,6 +47,12 @@ VARIABLES = {v.clave: v for v in [
              ("vigoroso", "poco vigoroso")),
     Variable("cire_cv", "CV temporal CIre", "cire_cv", "%", "Sentinel-2 L2A", "20 m", "cv",
              "Coeficiente de variación temporal del CIre relativo al lote.", ("inestable", "estable")),
+    Variable("ndre_rel", "NDRE promedio", "ndre_media", "adim.", "Sentinel-2 L2A", "20 m", "ndvi",
+             "Promedio temporal del índice de diferencia normalizada red-edge NDRE = (B8A − B5)/(B8A + B5), "
+             "sensible al contenido de clorofila y al estado nutricional.",
+             ("alta clorofila", "baja clorofila")),
+    Variable("ndre_cv", "CV temporal NDRE", "ndre_cv", "%", "Sentinel-2 L2A", "20 m", "cv",
+             "Coeficiente de variación temporal del NDRE relativo al lote.", ("inestable", "estable")),
     Variable("dem", "Altimetría", "dem", "m s.n.m.", "Copernicus DEM GLO-30", "30 m", "dem",
              "Elevación del terreno remuestreada en forma bilineal a 10 m.", ("cota alta", "cota baja")),
     Variable("tpi", "Índice de posición topográfica (TPI)", "tpi", "m", "Copernicus DEM GLO-30", "30 m", "tpi",

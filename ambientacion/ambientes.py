@@ -13,7 +13,7 @@ NOMBRES_BASE = {
     4: ["Alta", "Media", "Baja", "Muy Baja"],
 }
 VARS_POTENCIAL = ("ndvi_rel", "cire_rel")
-VARS_DESCRIPTORAS = ("tpi", "anegamiento", "dem", "ndmi_rel", "ndvi_cv", "cire_cv", "ndmi_cv", "rend_cv")
+VARS_DESCRIPTORAS = ("tpi", "anegamiento", "dem", "ndmi_rel", "ndvi_cv", "cire_cv", "ndre_cv", "ndmi_cv", "rend_cv")
 
 
 def indice_potencial(stack):

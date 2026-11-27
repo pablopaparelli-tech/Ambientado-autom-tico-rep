@@ -24,8 +24,12 @@ SIMPLE = {
     "ndvi_rel": Simple("Vigor del cultivo (NDVI)",
                        "Promedio de las fechas analizadas. Verde = más vigor; rojo = menos vigor.",
                        "relativo", True),
-    "cire_rel": Simple("Clorofila (índice red-edge)",
+    "cire_rel": Simple("Clorofila (CIre)",
                        "Relacionado con el estado nutricional del cultivo. Verde intenso = más clorofila.",
+                       "relativo", True),
+    "ndre_rel": Simple("Clorofila (NDRE)",
+                       "Índice red-edge, sensible a la clorofila y al nitrógeno del cultivo. "
+                       "Verde = más clorofila; rojo = menos.",
                        "relativo", True),
     "ndmi_rel": Simple("Humedad del cultivo (NDMI)",
                        "Contenido de agua en las hojas. Celeste = más húmedo; naranja = más seco.",
@@ -46,6 +50,8 @@ SIMPLE = {
                       "Variación del NDVI entre fechas. Rojo = comportamiento cambiante.", "estabilidad", False),
     "ndmi_cv": Simple("Estabilidad de la humedad entre fechas",
                       "Variación del NDMI entre fechas. Rojo = comportamiento cambiante.", "estabilidad", False),
+    "ndre_cv": Simple("Estabilidad del NDRE entre fechas",
+                      "Variación del NDRE entre fechas. Rojo = comportamiento cambiante.", "estabilidad", False),
     "cire_cv": Simple("Estabilidad de la clorofila entre fechas",
                       "Variación del CIre entre fechas. Rojo = comportamiento cambiante.", "estabilidad", False),
     "rend_cv": Simple("Estabilidad del rendimiento entre campañas",
@@ -53,7 +59,7 @@ SIMPLE = {
                       "estabilidad", False),
 }
 
-ORDEN_FICHA = ["rend_rel", "ndvi_rel", "cire_rel", "ndmi_rel", "tpi", "dem", "anegamiento"]
+ORDEN_FICHA = ["rend_rel", "ndvi_rel", "cire_rel", "ndre_rel", "ndmi_rel", "tpi", "dem", "anegamiento"]
 UMBRAL_Z = 0.5
 
 
@@ -162,7 +168,7 @@ def fichas(p):
                 continue
             texto, tendencia = _frase(p, k, *st)
             filas.append({"variable": nombre_simple(p, k), "texto": texto, "tendencia": tendencia})
-        cvs = [k for k in ("ndvi_cv", "cire_cv", "ndmi_cv", "rend_cv") if k in p.stack.norm]
+        cvs = [k for k in ("ndvi_cv", "cire_cv", "ndre_cv", "ndmi_cv", "rend_cv") if k in p.stack.norm]
         if cvs:
             zs = [_stats(p, k, sel)[2] for k in cvs if _stats(p, k, sel)]
             texto, tendencia = _frase(p, "ndvi_cv", 0, 0, float(np.mean(zs)))
