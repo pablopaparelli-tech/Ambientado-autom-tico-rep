@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('Estilos'); ?>
+</head>
+<body data-id="<?= turnoId ?>">
+  <p id="cargando" class="gris">Cargando…</p>
+
+  <div id="formulario" class="oculto">
+    <p><b id="paciente"></b><br><span id="cuando" class="gris"></span></p>
+    <label>¿Quién cancela?
+      <select id="quien">
+        <option value="paciente">El paciente</option>
+        <option value="consultorio">El consultorio</option>
+      </select>
+    </label>
+    <label>Motivo (opcional)
+      <textarea id="motivo" rows="3" placeholder="Se incluye en el mensaje de cancelación"></textarea>
+    </label>
+    <ul id="errores" class="errores"></ul>
+    <button id="cancelarBtn" class="peligro" onclick="cancelar()">Cancelar turno</button>
+    <button onclick="google.script.host.close()">Volver</button>
+  </div>
+
+  <div id="resultado" class="oculto">
+    <p class="ok">Turno cancelado ✔ El horario quedó libre.</p>
+    <p id="advertencia" class="avisos"></p>
+    <p id="explicacion" class="gris"></p>
+    <a id="whatsappBtn" class="boton whatsapp" target="_blank" onclick="avisoEnviado()">Avisar por WhatsApp</a>
+    <button onclick="google.script.host.close()">Cerrar</button>
+  </div>
+
+<script>
+  var turnoId = document.body.dataset.id;
+  var $ = function (id) { return document.getElementById(id); };
+
+  google.script.run
+    .withSuccessHandler(function (t) {
+      $('paciente').textContent = t.paciente;
+      $('cuando').textContent = t.dia + ' ' + t.fechaTexto + ', ' + t.horaInicio + ' a ' + t.horaFin + ' hs';
+      $('cargando').classList.add('oculto');
+      $('formulario').classList.remove('oculto');
+    })
+    .withFailureHandler(function (e) { $('cargando').textContent = e.message; })
+    .datosCancelacion(turnoId);
+
+  function cancelar() {
+    $('cancelarBtn').disabled = true;
+    $('errores').textContent = '';
+    var quien = $('quien').value;
+    google.script.run
+      .withSuccessHandler(function (r) {
+        $('formulario').classList.add('oculto');
+        $('resultado').classList.remove('oculto');
+        $('advertencia').textContent = r.advertencia || '';
+        $('whatsappBtn').href = r.link;
+        $('explicacion').textContent = quien === 'consultorio'
+          ? 'Avisale al paciente que el turno se canceló:'
+          : 'Si querés, podés responderle al paciente con un mensaje de cancelación:';
+        if (!r.link) $('whatsappBtn').classList.add('oculto');
+      })
+      .withFailureHandler(function (e) { $('cancelarBtn').disabled = false; $('errores').textContent = e.message; })
+      .cancelarTurno(turnoId, quien, $('motivo').value.trim());
+  }
+
+  function avisoEnviado() {
+    google.script.run.marcarEnviado(turnoId, 'cancelacion');
+    $('whatsappBtn').className = 'boton hecho';
+    $('whatsappBtn').textContent = 'Aviso enviado ✔';
+  }
+</script>
+</body>
+</html>

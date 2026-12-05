@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('Estilos'); ?>
+</head>
+<body>
+  <p class="gris">Tocá el botón verde para abrir WhatsApp con el mensaje ya escrito. Cuando el paciente
+    responda, marcá su respuesta: si cancela, el turno se libera solo.</p>
+  <p id="cargando" class="gris">Cargando…</p>
+  <ul id="errores" class="errores"></ul>
+
+  <h3 id="tituloRecordatorios">Recordatorios para mañana</h3>
+  <div id="recordatorios"></div>
+
+  <h3>Turnos asignados sin aviso</h3>
+  <div id="avisos"></div>
+
+  <h3>Cancelaciones del consultorio sin avisar</h3>
+  <div id="cancelaciones"></div>
+
+  <p><button onclick="cargar()">Actualizar</button> <button onclick="google.script.host.close()">Cerrar</button></p>
+
+<script>
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, clase, texto) {
+    var e = document.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto) e.textContent = texto;
+    return e;
+  }
+
+  function botonWhatsApp(item, tipo, texto, enviado) {
+    var a = el('a', 'boton chico ' + (enviado ? 'hecho' : 'whatsapp'), enviado ? 'Enviado ✔ (abrir de nuevo)' : texto);
+    a.href = item.link;
+    a.target = '_blank';
+    a.onclick = function () {
+      google.script.run.marcarEnviado(item.id, tipo);
+      a.className = 'boton chico hecho';
+      a.textContent = 'Enviado ✔ (abrir de nuevo)';
+    };
+    return a;
+  }
+
+  function tarjeta(item, acciones, extra) {
+    var t = el('div', 'tarjeta');
+    var info = el('div');
+    info.appendChild(el('b', '', item.horaInicio + ' · ' + item.paciente));
+    info.appendChild(el('div', 'gris', item.dia + ' ' + item.fechaTexto + ' · ' + item.tipo));
+    if (extra) info.appendChild(extra);
+    var botones = el('div');
+    acciones.forEach(function (b) { botones.appendChild(b); });
+    t.appendChild(info);
+    t.appendChild(botones);
+    return t;
+  }
+
+  function respuesta(item, valor, tarjetaEl) {
+    var b = el('button', 'chico', valor === 'Confirma' ? '✔ Confirmó' : '✖ No asiste');
+    b.onclick = function () {
+      if (valor === 'Cancela' && !confirm('¿Cancelar el turno de ' + item.paciente + ' y liberar el horario?')) return;
+      b.disabled = true;
+      google.script.run
+        .withSuccessHandler(function () { cargar(); })
+        .withFailureHandler(function (e) { b.disabled = false; alert(e.message); })
+        .registrarRespuesta(item.id, valor);
+    };
+    return b;
+  }
+
+  function lista(contenedor, items, crear) {
+    $(contenedor).innerHTML = '';
+    if (!items.length) { $(contenedor).appendChild(el('p', 'gris', 'Nada pendiente.')); return; }
+    items.forEach(function (i) { $(contenedor).appendChild(crear(i)); });
+  }
+
+  function mostrar(p) {
+    $('cargando').classList.add('oculto');
+    $('tituloRecordatorios').textContent = 'Recordatorios para mañana (' + p.fechaManana + ')';
+    lista('recordatorios', p.recordatorios, function (i) {
+      var etiqueta = el('span', 'etiqueta ' + i.confirmacion, 'Confirmación: ' + (i.confirmacion || 'Pendiente'));
+      var acciones = [botonWhatsApp(i, 'recordatorio', 'Enviar recordatorio', i.enviado)];
+      if (i.confirmacion !== 'Confirma') acciones.push(respuesta(i, 'Confirma'));
+      acciones.push(respuesta(i, 'Cancela'));
+      return tarjeta(i, acciones, etiqueta);
+    });
+    lista('avisos', p.avisos, function (i) {
+      return tarjeta(i, [botonWhatsApp(i, 'aviso', 'Enviar aviso', false)]);
+    });
+    lista('cancelaciones', p.cancelaciones, function (i) {
+      return tarjeta(i, [botonWhatsApp(i, 'cancelacion', 'Avisar cancelación', false)]);
+    });
+  }
+
+  function cargar() {
+    $('cargando').classList.remove('oculto');
+    $('errores').textContent = '';
+    google.script.run
+      .withSuccessHandler(mostrar)
+      .withFailureHandler(function (e) { $('cargando').classList.add('oculto'); $('errores').textContent = e.message; })
+      .pendientesWhatsApp();
+  }
+
+  cargar();
+</script>
+</body>
+</html>

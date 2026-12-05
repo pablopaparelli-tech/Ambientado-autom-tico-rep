@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <?!= include('Estilos'); ?>
+</head>
+<body data-id="<?= turnoId ?>">
+  <h2 id="titulo">Nuevo turno</h2>
+  <p id="cargando" class="gris">Cargando…</p>
+
+  <form id="form" class="oculto" onsubmit="guardar(event)">
+    <label>Paciente
+      <input id="paciente" list="listaPacientes" required autocomplete="off" oninput="completarTelefono()">
+    </label>
+    <datalist id="listaPacientes"></datalist>
+    <label>Teléfono (WhatsApp)
+      <input id="telefono" required placeholder="Ej.: 11 1234-5678">
+    </label>
+    <div class="fila">
+      <label>Fecha <input type="date" id="fecha" required></label>
+      <label>Hora <input type="time" id="hora" step="300" required></label>
+    </div>
+    <div class="fila">
+      <label>Duración (min) <input type="number" id="duracion" min="5" max="480" step="5" required></label>
+      <label>Tipo <select id="tipo"></select></label>
+    </div>
+    <label>Notas <textarea id="notas" rows="2"></textarea></label>
+    <label class="check">
+      <input type="checkbox" id="forzar">
+      Guardar igual si está fuera del horario de atención o choca con otro evento de Google Calendar
+    </label>
+    <ul id="errores" class="errores"></ul>
+    <button type="submit" id="guardarBtn" class="primario">Guardar turno</button>
+  </form>
+
+  <div id="resultado" class="oculto">
+    <p class="ok" id="mensajeOk"></p>
+    <p id="resumen"></p>
+    <ul id="advertencias" class="avisos"></ul>
+    <a id="whatsappBtn" class="boton whatsapp" target="_blank" onclick="avisoEnviado()">Enviar aviso por WhatsApp</a>
+    <p id="sinAviso" class="gris oculto">Solo cambiaron datos que no afectan el horario: no hace falta avisar.</p>
+    <p><button onclick="otroTurno()">Cargar otro turno</button></p>
+  </div>
+
+<script>
+  var turnoId = document.body.dataset.id || '';
+  var datos = null;
+  var guardadoId = '';
+  var $ = function (id) { return document.getElementById(id); };
+
+  function iniciar(d) {
+    datos = d;
+    $('tipo').innerHTML = d.tipos.map(function (t) { return '<option>' + t + '</option>'; }).join('');
+    $('listaPacientes').innerHTML = '';
+    d.pacientes.forEach(function (p) {
+      var o = document.createElement('option'); o.value = p.nombre; $('listaPacientes').appendChild(o);
+    });
+    if (d.turno) {
+      $('titulo').textContent = 'Modificar turno';
+      $('paciente').value = d.turno.paciente;
+      $('telefono').value = d.turno.telefono;
+      $('fecha').value = d.turno.fecha;
+      $('hora').value = d.turno.horaInicio;
+      $('duracion').value = d.turno.duracion;
+      if (d.tipos.indexOf(d.turno.tipo) === -1 && d.turno.tipo) {
+        $('tipo').insertAdjacentHTML('beforeend', '<option></option>');
+        $('tipo').lastChild.textContent = d.turno.tipo;
+      }
+      $('tipo').value = d.turno.tipo || d.tipos[0];
+      $('notas').value = d.turno.notas;
+    } else {
+      limpiar();
+    }
+    $('cargando').classList.add('oculto');
+    $('form').classList.remove('oculto');
+  }
+
+  function limpiar() {
+    $('form').reset();
+    $('duracion').value = datos.duracion;
+    var hoy = new Date();
+    $('fecha').value = hoy.getFullYear() + '-' + ('0' + (hoy.getMonth() + 1)).slice(-2) + '-' + ('0' + hoy.getDate()).slice(-2);
+  }
+
+  function completarTelefono() {
+    var nombre = $('paciente').value.trim().toLowerCase();
+    var p = datos.pacientes.filter(function (x) { return x.nombre.toLowerCase() === nombre; })[0];
+    if (p && p.telefono) $('telefono').value = p.telefono;
+  }
+
+  function mostrarErrores(lista) {
+    $('errores').innerHTML = '';
+    lista.forEach(function (e) { var li = document.createElement('li'); li.textContent = e; $('errores').appendChild(li); });
+  }
+
+  function guardar(ev) {
+    ev.preventDefault();
+    mostrarErrores([]);
+    $('guardarBtn').disabled = true;
+    $('guardarBtn').textContent = 'Guardando…';
+    google.script.run
+      .withSuccessHandler(function (r) {
+        $('guardarBtn').disabled = false;
+        $('guardarBtn').textContent = 'Guardar turno';
+        if (!r.ok) { mostrarErrores(r.errores); return; }
+        guardadoId = r.id;
+        $('mensajeOk').textContent = r.modificado ? 'Turno modificado ✔' : 'Turno registrado ✔';
+        $('resumen').textContent = r.resumen;
+        $('advertencias').innerHTML = '';
+        r.advertencias.forEach(function (a) { var li = document.createElement('li'); li.textContent = a; $('advertencias').appendChild(li); });
+        $('whatsappBtn').className = 'boton whatsapp';
+        $('whatsappBtn').textContent = 'Enviar aviso por WhatsApp';
+        $('whatsappBtn').classList.toggle('oculto', !r.linkAviso);
+        $('sinAviso').classList.toggle('oculto', !!r.linkAviso);
+        if (r.linkAviso) $('whatsappBtn').href = r.linkAviso;
+        $('form').classList.add('oculto');
+        $('resultado').classList.remove('oculto');
+      })
+      .withFailureHandler(function (e) {
+        $('guardarBtn').disabled = false;
+        $('guardarBtn').textContent = 'Guardar turno';
+        mostrarErrores([e.message]);
+      })
+      .guardarTurno({
+        id: turnoId,
+        paciente: $('paciente').value,
+        telefono: $('telefono').value,
+        fecha: $('fecha').value,
+        hora: $('hora').value,
+        duracion: $('duracion').value,
+        tipo: $('tipo').value,
+        notas: $('notas').value,
+        forzar: $('forzar').checked
+      });
+  }
+
+  function avisoEnviado() {
+    google.script.run.marcarEnviado(guardadoId, 'aviso');
+    $('whatsappBtn').className = 'boton hecho';
+    $('whatsappBtn').textContent = 'Aviso enviado ✔ (abrir de nuevo)';
+  }
+
+  function otroTurno() {
+    turnoId = '';
+    $('titulo').textContent = 'Nuevo turno';
+    $('resultado').classList.add('oculto');
+    $('cargando').classList.remove('oculto');
+    // Recarga la lista de pacientes (puede haber uno nuevo).
+    google.script.run.withSuccessHandler(iniciar).datosFormulario('');
+  }
+
+  google.script.run
+    .withSuccessHandler(iniciar)
+    .withFailureHandler(function (e) { $('cargando').textContent = 'Error: ' + e.message; })
+    .datosFormulario(turnoId);
+</script>
+</body>
+</html>
